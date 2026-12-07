@@ -197,7 +197,8 @@ function curLayout(){const ls=modeLayouts();while(ls.length<numL())ls.push(prepL
 const L={t:0,rpm:850,spd:0,tps:0,cts:120,mat:85,iac:12,boost:-9,bat:13.8,afr:13.6,tafr:13.5,ign:16,clc:0,oil:45,fuel:58,gear:'P',ax:0,ay:0};
 let engine=true,usb=false,recording=false,playback=false;
 const hist={};
-setInterval(()=>{L.t+=.05;const run=engine&&Math.sin(L.t/3)>.55;
+setInterval(()=>{if(BUILDER&&typeof simTick==='function'&&simTick())return; // builder: the Simulate drive mode sets the data (testdrive.js)
+  L.t+=.05;const run=engine&&Math.sin(L.t/3)>.55;
   if(!engine){L.rpm=Math.max(0,L.rpm-60);L.tps=0;L.spd=Math.max(0,L.spd-.6);L.oil=Math.max(0,L.oil-2);}
   else{L.tps+=((run?45+30*Math.sin(L.t*1.7):0)-L.tps)*.12;L.rpm+=((850+L.tps*70+(Math.random()-.5)*25)-L.rpm)*.15;L.spd=run?Math.min(110,L.spd+.55):Math.max(0,L.spd-.35);L.oil=20+L.rpm/120;}
   S.odo+=L.spd/3600*.05;S.trip1+=L.spd/3600*.05;S.trip2+=L.spd/3600*.05;

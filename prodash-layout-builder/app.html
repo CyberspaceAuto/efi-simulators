@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Pro Dash Layout Builder 4.6 (Dec 7 2026)">
+<meta name="version" content="Pro Dash Layout Builder 4.7 (Dec 7 2026)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Test site: keep it out of search engines until it goes public. -->
 <meta name="robots" content="noindex, indexifembedded">
@@ -201,7 +201,8 @@ function curLayout(){const ls=modeLayouts();while(ls.length<numL())ls.push(prepL
 const L={t:0,rpm:850,spd:0,tps:0,cts:120,mat:85,iac:12,boost:-9,bat:13.8,afr:13.6,tafr:13.5,ign:16,clc:0,oil:45,fuel:58,gear:'P',ax:0,ay:0};
 let engine=true,usb=false,recording=false,playback=false;
 const hist={};
-setInterval(()=>{L.t+=.05;const run=engine&&Math.sin(L.t/3)>.55;
+setInterval(()=>{if(BUILDER&&typeof simTick==='function'&&simTick())return; // builder: the Simulate drive mode sets the data (testdrive.js)
+  L.t+=.05;const run=engine&&Math.sin(L.t/3)>.55;
   if(!engine){L.rpm=Math.max(0,L.rpm-60);L.tps=0;L.spd=Math.max(0,L.spd-.6);L.oil=Math.max(0,L.oil-2);}
   else{L.tps+=((run?45+30*Math.sin(L.t*1.7):0)-L.tps)*.12;L.rpm+=((850+L.tps*70+(Math.random()-.5)*25)-L.rpm)*.15;L.spd=run?Math.min(110,L.spd+.55):Math.max(0,L.spd-.35);L.oil=20+L.rpm/120;}
   S.odo+=L.spd/3600*.05;S.trip1+=L.spd/3600*.05;S.trip2+=L.spd/3600*.05;
@@ -1281,10 +1282,10 @@ function buildToolbar(){const b=(t,fn,cls,title)=>el('button',{class:cls||'',tit
   const start=el('select',{onchange:e=>{if(e.target.value)loadStart(e.target.value);}},el('option',{value:''},'Start screen '+(S.idx+1)+' from…'),startOptions().map(([v,t])=>el('option',{value:v},t)));
   const tabs=el('div',{class:'tabsb'},Array.from({length:numL()},(_,i)=>b(String(i+1),()=>goScreen(i),i===S.idx?'on':'','Screen '+(i+1))),
     numL()<10?b('+',()=>{S.cfg.numLayouts=numL()+1;goScreen(numL()-1);},'','Add a screen'):null,b('−',removeScreen,'','Delete this screen'));
-  const live=el('label',{class:'chk'},el('input',{type:'checkbox',checked:engine,onchange:e=>{engine=e.target.checked;}}),'Live data');
+  const live=el('span',{class:'chk',style:'cursor:default'},'Simulate',el('select',{title:'Drive mode for the gauges (like the 5" simulator)',onchange:e=>setDrive(e.target.value)},DRIVE.map(([v,t])=>el('option',{value:v,selected:v===simMode()},t))),el('button',{title:'Sliders for every channel on this screen, to try out warnings and alarms',onclick:testPanel},'Test gauges'));
   TB.replaceChildren(
     el('div',{class:'row'},el('div',{class:'brand'},el('b',null,'Pro Dash Layout Builder'),el('span',null,'Holley '+sizeName()+' · firmware '+D.version)),
-      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.6')),
+      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.7')),
     el('div',{class:'row'},
       b('Add gauge',()=>{clearUI();addGauge(640,240);}),b('Add label',()=>{clearUI();addLabel(560,220);}),b('Add switch',()=>{clearUI();addSwitch(540,190);}),b('Background',()=>backgroundLibrary(),'','Holley pictures, plain backgrounds with your own colour, or your own picture'),b('Gauge faces',()=>FP?closeFacePanel():openFacePanel(),'','Design printed gauge faces for this screen'),
       b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini or backup',()=>openFile(),'','A screen layout (.ini) or a whole dash backup (.tgz) from Backup Configuration'),TUNE_EXT[S.mode]?b('Load '+TUNE_EXT[S.mode]+' file',openTune,'',{HP:'Read the ECU global config (.hefi) so its inputs and outputs show by name in the channel list',DOMINATOR:'Read the ECU global config (.hefi) so its inputs and outputs show by name in the channel list',TERMX:'Read the Terminator X tune (.terx) so its inputs show by name in the channel list',SNIPER:'Read the Sniper tune (.sniper) so its custom inputs show by name in the channel list'}[S.mode]):null,b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
@@ -1757,6 +1758,101 @@ const lay={bg:'Graphite_Amber.jpg',bgData:bgc.toDataURL('image/jpeg',.92),top:{v
   design:{on:true,style:'satin',backdrop:'picture',bezel:'black',finish:'solid',face:'#0c0d0f',num:'#f4f4f4',tick:'#e8e8e8',label:'#ff8a2a',accent:'#ff6a00',font:'cond',glass:true,base:null,baked:null}};
 lay.design.base={bg:lay.bg,bgData:lay.bgData};
 const out=prepLayout(lay);out.design=lay.design;out.bgData=lay.bgData;return out;}}];
+
+/* ================= builder: Simulate drop-down + Test gauges panel =================
+   Simulate picks a drive mode (like the 5" simulator): Off (gauges hold still), Key on engine off, Idle, Cruise 55 mph,
+   WOT pull, 1/4 mile run. Every standard channel moves together, so warnings set on any of them behave as in the car.
+   The Test gauges panel (hidden until opened) lists only the channels on the current screen: a slider over the gauge's
+   own range with its warning/alarm zones, an on/off switch for on/off channels, Sweep all, and Release. A slider that is
+   moved holds that channel until released. simTick() runs in place of the simulator's own data step (app.html). */
+const DRIVE=[['off','Off (gauges hold still)'],['koeo','Key on, engine off'],['idle','Idle'],['cruise','Cruise 55 mph'],['wot','WOT pull'],['drag','1/4 mile run']];
+const SIM={t:0,ovr:{},extra:{},sweep:null,frozen:null,tp:null,sig:'',selFor:null};
+function simMode(){return S.simMode||'idle';}
+function setDrive(m){S.simMode=m;SIM.t=0;SIM.frozen=m==='off'?JSON.parse(JSON.stringify(L)):null;engine=m!=='off'&&m!=='koeo';persist();}
+const toward=(a,b,k)=>a+(b-a)*k,wob=(k)=>(Math.random()-.5)*k;
+function simTick(){const m=simMode();SIM.t+=.05;const t=SIM.t,X=SIM.extra;
+  if(m==='off'){if(SIM.frozen)Object.assign(L,SIM.frozen);simSweep();return true;}
+  for(const k in X)delete X[k];
+  let rpm=0,spd=0,tps=0,map=100,afr=20,tafr=14.7,ign=0,oil=0,gear='P',cl=0;
+  if(m==='koeo'){L.cts=toward(L.cts,70,.002);L.bat=12.4;L.fuel=t<2?58:toward(L.fuel,0,.05);L.iac=25;}
+  else if(m==='idle'){rpm=800+18*Math.sin(t*2.1)+wob(10);tps=.5;map=35+wob(1);tafr=14;afr=14+.15*Math.sin(t*1.3)+wob(.05);ign=16;oil=26;L.cts=Math.min(185,L.cts+.08);L.iac=6+Math.sin(t*.7)+wob(.3);cl=L.cts>130?1:0;}
+  else if(m==='cruise'){rpm=1900+wob(12);spd=55+wob(.3);tps=18+wob(.5);map=55+wob(1);tafr=14.7;afr=14.7+wob(.1);ign=32;oil=45;gear='4';L.cts=toward(L.cts,190,.01);L.iac=3;cl=1;}
+  else if(m==='wot'){const p=(t%9)/9;const pull=p<.75;const f=pull?p/.75:1-(p-.75)/.25;rpm=pull?3000+3800*f:toward(L.rpm,1800,.08);spd=35+60*f;tps=pull?100:5;
+    map=pull?100+80*f:40;tafr=pull?12.5:14.7;afr=pull?12.5+wob(.1):14.5;ign=pull?28:30;oil=40+rpm/200;gear='2';L.cts=toward(L.cts,195,.01);L.iac=2;cl=pull?0:1;
+    X[182]=pull?12:0;X[189]=pull?60:0;}
+  else if(m==='drag'){// 0-3 s staged on the trans brake, 3-13 s the run (shifts at 6800), 13-18 s shut down and roll out, then again
+    const p=t%20;X[223]=1;
+    if(p<3){rpm=3500+wob(40);tps=60;map=110;tafr=12.5;afr=12.6+wob(.1);ign=18;gear='1';X[183]=1;}
+    else if(p<13){const s=p-3,mph=Math.min(132,140*(1-Math.exp(-s/4.2))),g=mph<38?1:mph<68?2:mph<100?3:4,ratio=[0,2.48,1.48,1.0,.75][g];
+      spd=mph;gear=String(g);rpm=Math.min(7000,Math.max(5200,mph*ratio*48));tps=100;map=100+Math.min(15,s*6)*6.9;tafr=11.8;afr=11.8+wob(.15);ign=24;
+      X[207]=100;X[224]=1;if(s>1.5)X[208]=100;X[182]=15;X[189]=Math.min(90,s*30);}
+    else{const s=p-13;spd=Math.max(0,132-s*24);rpm=Math.max(900,2400-s*300);tps=0;map=25;tafr=14.7;afr=16+wob(.3);ign=30;gear=s<2?'4':'N';}
+    oil=rpm?30+rpm/110:0;L.cts=toward(L.cts,200,.01);L.iac=tps?2:8;}
+  L.rpm=rpm;L.spd=spd;L.tps=tps;L.boost=(map-100)/6.9;L.tafr=tafr;L.afr=m==='koeo'?20:afr;L.ign=ign;L.oil=m==='koeo'?0:oil;L.gear=gear;
+  if(m!=='koeo'){L.bat=14.1+wob(.04);L.fuel=58+wob(.4);}
+  L.clc=cl?clamp(L.clc*.9+(tafr-afr)*4,-15,15):0;L.cl=cl;
+  L.ax=m==='drag'&&(t%20)>3&&(t%20)<13?Math.max(.15,1.1-((t%20)-3)*.09):m==='wot'?.35:0;L.ay=0;
+  const sd=L.spd/3600*.05;S.odo+=sd;S.trip1+=sd;S.trip2+=sd;
+  X[266]=gear==='P'||gear==='N'?0:+gear;X[267]=spd;X[35]=800;X[55]=L.cts>195?1:0;X[16]=X[17]=cl;X[269]=rpm*.95;
+  runSSR();simSweep();return true;}
+const chValBase=chVal;
+chVal=function(ch){ch=+ch;if(ch in SIM.ovr)return SIM.ovr[ch];if(ch in SIM.extra)return SIM.extra[ch];return chValBase(ch);};
+// sweep every channel on the screen low -> high -> low over 6 s, then let go of them
+function simSweep(){const w=SIM.sweep;if(!w)return;const e=(Date.now()-w.t0)/6000;
+  if(e>=1){for(const r of w.rows)delete SIM.ovr[r.ch];SIM.sweep=null;return;}
+  const f=e<.5?e*2:2-e*2;for(const r of w.rows)SIM.ovr[r.ch]=r.bin?(f>.5?1:0):r.mn+(r.mx-r.mn)*f;}
+// the channels used on the current screen: one row each, range = the widest of the gauges that show it
+function screenRows(){const rows=new Map();
+  for(const it of curLayout().items.analogMeters||[]){const ch=+it.channel;if(!ch&&ch!==0)continue;const mn=+it.minValue||0,mx=+it.maxValue||0;
+    const bin=(mx-mn)<=1||(+it.gaugeType===5&&mx<=1);let r=rows.get(ch);
+    if(!r){r={ch,mn,mx:mx>mn?mx:mn+1,bin,gauges:[]};rows.set(ch,r);}else{r.mn=Math.min(r.mn,mn);r.mx=Math.max(r.mx,mx);}
+    r.gauges.push(it);}
+  return [...rows.values()].sort((a,b)=>a.ch-b.ch);}
+// warning/alarm zones of a gauge as a gradient strip under its slider (low alarm, low warning, normal, high warning, high alarm)
+function zoneStrip(it,mn,mx){const pc=v=>clamp((v-mn)/((mx-mn)||1)*100,0,100).toFixed(1),c=k=>argb(it['c'+k])||'#404040',seg=[];
+  const lo=T(it.minThresholdEnabled),hi=T(it.maxThresholdEnabled);if(!lo&&!hi)return 'linear-gradient(90deg,#3a3a3a,#3a3a3a)';
+  let a=0;const add=(to,col)=>{const b=+pc(to);if(b>a){seg.push(`${col} ${a}% ${b}%`);a=b;}};
+  if(lo){add(+it.minCaution,c(0));add(+it.minNormal,c(1));}if(hi){add(+it.maxNormal,'#3a3a3a');add(+it.maxCaution,c(3));add(mx,c(4));}else add(mx,'#3a3a3a');
+  return 'linear-gradient(90deg,'+seg.join(',')+')';}
+function testPanel(){if(SIM.tp){closeTestPanel();return;}if(typeof FP!=='undefined'&&FP)closeFacePanel();
+  if(!document.getElementById('tpcss'))document.head.append(el('style',{id:'tpcss'},
+    '#tp{position:fixed;top:0;right:0;bottom:0;width:330px;overflow-y:auto;background:#1b1b1b;border-left:1px solid #3a3a3a;color:#ddd;font:13px Roboto,Arial,sans-serif;padding:12px 14px 30px;z-index:4000;box-sizing:border-box}'+
+    '#tp .tgh{display:flex;justify-content:space-between;align-items:center;font-size:17px;color:#fff}#tp .tgx{background:none;border:none;color:#aaa;font-size:24px;cursor:pointer}'+
+    '#tp .tgn{color:#999;line-height:1.45;margin:6px 0 10px}#tp .tgb{display:flex;gap:6px;margin-bottom:10px}'+
+    '#tp button.tgbb{background:#2a2a2a;color:#eee;border:1px solid #555;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}#tp button.tgbb:hover{background:#383838}'+
+    '#tp .tgr{border:1px solid #2e2e2e;border-radius:8px;padding:7px 8px;margin:6px 0}#tp .tgr.sel{border-color:#e0302c;background:#2a1414}'+
+    '#tp .tgl{display:flex;justify-content:space-between;gap:8px}#tp .tgl b{color:#fff;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tp .tgv{color:#7cb7ff;white-space:nowrap}'+
+    '#tp input[type=range]{width:100%;margin:6px 0 2px}#tp .tgz{height:5px;border-radius:3px}#tp .tgf{display:flex;justify-content:space-between;color:#777;font-size:11px;margin-top:2px}'+
+    '#tp .tgheld{color:#f0b040;cursor:pointer;font-size:11px}#tp .tgs{display:flex;gap:8px;align-items:center;margin-top:5px;cursor:pointer}'));
+  SIM.tp=el('div',{id:'tp'});document.body.append(SIM.tp);document.body.classList.add('facepanel');fit();SIM.sig='';fillTestPanel();}
+function closeTestPanel(){if(SIM.tp){SIM.tp.remove();SIM.tp=null;}if(!(typeof FP!=='undefined'&&FP))document.body.classList.remove('facepanel');fit();}
+function fillTestPanel(){const P=SIM.tp;if(!P)return;const rows=screenRows();SIM.rows=rows;SIM.sig=S.idx+':'+rows.map(r=>r.ch+'/'+r.mn+'/'+r.mx).join(',');
+  const outs=curLayout().items.outputs||[];
+  P.replaceChildren(el('div',{class:'tgh'},el('span',null,'Test gauges'),el('button',{class:'tgx',title:'Close',onclick:closeTestPanel},'×')),
+    el('div',{class:'tgn'},'Screen '+(S.idx+1)+': each channel on this screen. Drag a slider to hold that value and watch the warnings; Release gives it back to the drive mode ('+DRIVE.find(d=>d[0]===simMode())[1]+'). Click a gauge to jump to it.'),
+    el('div',{class:'tgb'},el('button',{class:'tgbb',onclick:()=>{SIM.sweep={t0:Date.now(),rows:SIM.rows};}},'Sweep all'),el('button',{class:'tgbb',onclick:()=>{SIM.ovr={};SIM.sweep=null;}},'Release all')),
+    ...rows.map(r=>{const it=r.gauges[0],lab=qs(it.label).trim(),name=chLabel(r.ch);
+      const val=el('span',{class:'tgv'}),held=el('span',{class:'tgheld',title:'Give this channel back to the drive mode',onclick:()=>{delete SIM.ovr[r.ch];}},'held · release');
+      const row=el('div',{class:'tgr','data-ch':r.ch},el('div',{class:'tgl'},el('b',{title:name},lab&&lab!==name?lab+' · '+name:name),val));
+      if(r.bin){const cb=el('input',{type:'checkbox',onchange:e=>{SIM.ovr[r.ch]=e.target.checked?1:0;}});row.append(el('label',{class:'tgs'},cb,'On'),held);row._cb=cb;}
+      else{const step=(r.mx-r.mn)/500;const sl=el('input',{type:'range',min:r.mn,max:r.mx,step:step>=1?1:+step.toPrecision(2),oninput:e=>{SIM.ovr[r.ch]=+e.target.value;}});
+        row.append(sl,el('div',{class:'tgz',style:'background:'+zoneStrip(it,r.mn,r.mx)}),el('div',{class:'tgf'},el('span',null,String(r.mn)),held,el('span',null,String(r.mx))));row._sl=sl;}
+      row._val=val;row._held=held;row._r=r;return row;}),
+    ...(outs.length?[el('div',{class:'tgn',style:'margin-top:14px'},'Switches on this screen: tap them on the dash picture, or here.'),
+      ...outs.map(o=>{const i=clamp(+o.channel||0,0,3),cb=el('input',{type:'checkbox',checked:!!S.ssrOut[i],onchange:e=>{S.ssrOut[i]=e.target.checked?1:0;}});
+        return el('div',{class:'tgr'},el('label',{class:'tgs'},cb,qs(o.text)||('ssr.'+(i+1))));})]:[]),
+    ...(rows.length?[]:[el('div',{class:'tgn'},'This screen has no gauges yet.')]));}
+// keep the panel live: values, held markers, the selected gauge, and a rebuild when the screen changes
+setInterval(()=>{const P=SIM.tp;if(!P)return;if(typeof FP!=='undefined'&&FP){closeTestPanel();return;}
+  const sig=S.idx+':'+screenRows().map(r=>r.ch+'/'+r.mn+'/'+r.mx).join(',');if(sig!==SIM.sig){fillTestPanel();return;}
+  const sel=V.sel&&V.sel.channel!=null?+V.sel.channel:null;
+  for(const row of P.querySelectorAll('.tgr[data-ch]')){const r=row._r,v=+chVal(r.ch),isHeld=r.ch in SIM.ovr&&!SIM.sweep;
+    row._val.textContent=r.bin?(v>=.5?'On':'Off'):fmtV(r.gauges[0],mathV(r.gauges[0],v))+(r.gauges[0].units?' '+qs(r.gauges[0].units):'');
+    row._held.style.visibility=isHeld?'visible':'hidden';
+    if(row._sl&&document.activeElement!==row._sl)row._sl.value=v;if(row._cb)row._cb.checked=v>=.5;
+    const on=sel===r.ch;if(on!==row.classList.contains('sel')){row.classList.toggle('sel',on);if(on&&SIM.selFor!==sel){row.scrollIntoView({block:'nearest',behavior:'smooth'});}}}
+  SIM.selFor=sel;},200);
+engine=simMode()!=='off'&&simMode()!=='koeo'; // the saved drive mode decides at start
 
 /* ================= startup ================= */
 document.getElementById('engOn').onchange=e=>{engine=e.target.checked;};

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.6 (Dec 7 2026) |
+| Builder version | 4.7 (Dec 7 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,20 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.7 (Dec 7 2026)
+- "Live data" is now a Simulate drop-down with the 5" simulator's drive modes: Off (gauges hold still), Key on engine
+  off (0 RPM, 0 oil pressure, 12.4 V: low-oil and low-voltage warnings fire as in the car), Idle (warms up, closed loop
+  comes on), Cruise 55 mph, WOT pull, and 1/4 mile run (staged on the trans brake, launch, shifts through 4 gears at
+  6800 RPM, nitrous stages 1-2, boost, then shut down and roll out, every 20 s). Every standard channel moves together.
+  The choice is remembered.
+- New "Test gauges" button opens a side panel (hidden otherwise) with only the channels on the current screen: a slider
+  over each gauge's own range with its warning/alarm zones shown under it, an On switch for on/off channels, and the
+  screen's switches. Moving a slider holds that channel ("held · release" gives it back); Sweep all runs every channel
+  low -> high -> low in 6 s so each warning colour, flash and peak marker shows; Release all. Clicking a gauge on the
+  screen highlights its row. Only one side panel (this or Gauge faces) is open at a time.
+- Code: src/testdrive.js (build.py injects it after designs.js); simTick() replaces the simulator's data step in the
+  builder only.
+
 ### 4.6 (Dec 7 2026)
 - New tune button next to "Open .ini or backup" that follows the ECU picker: "Load .hefi file" for HP and Dominator,
   "Load .terx file" for Terminator X, "Load .sniper file" for Sniper, and no button for Standalone. The open button is
