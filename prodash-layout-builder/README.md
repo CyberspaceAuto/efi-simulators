@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.4 (Dec 7 2026) |
+| Builder version | 4.5 (Dec 7 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,10 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.5 (Dec 7 2026)
+- The open button is now "Open .ini, backup or tune", so it's clear it also takes the ECU tune / global config (.hefi).
+  The help page and messages use the new name.
+
 ### 4.4 (Dec 7 2026)
 - Open .ini or backup also takes the ECU's global config (.hefi, from Holley EFI software or the dash's Utilities >
   Global Config > Download). The builder reads the names of the ECU's inputs and outputs from it and shows them in the

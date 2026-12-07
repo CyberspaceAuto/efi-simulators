@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Pro Dash Layout Builder 4.4 (Dec 7 2026)">
+<meta name="version" content="Pro Dash Layout Builder 4.5 (Dec 7 2026)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Test site: keep it out of search engines until it goes public. -->
 <meta name="robots" content="noindex, indexifembedded">
@@ -1167,7 +1167,7 @@ async function openBackup(f){let files;try{files=await untar(f);}catch(e){return
   if(missing)notes.push(missing+' background picture'+(missing>1?'s were':' was')+' not in the backup. Upload '+(missing>1?'them':'it')+' again.');
   if(unknown.length)notes.push('Kept exactly as the dash had them (the builder can\'t edit their sensor type yet): '+unknown.join(', ')+'.');
   if(!kept)notes.push('It is too big to keep in this browser (large background pictures), so download your backup before closing the page.');
-  const ecu=Object.keys(S.ecuNames).length;if(ecu)notes.push(ecu+' ECU input'+(ecu>1?'s are':' is')+' named after '+(ecu>1?'their gauges':'its gauge')+'. The dash gets the real names from the ECU; to see them here, also open the ECU\'s global config (.hefi) with Open .ini or backup.');
+  const ecu=Object.keys(S.ecuNames).length;if(ecu)notes.push(ecu+' ECU input'+(ecu>1?'s are':' is')+' named after '+(ecu>1?'their gauges':'its gauge')+'. The dash gets the real names from the ECU; to see them here, also open the ECU\'s global config (.hefi) with Open .ini, backup or tune.');
   info('Opened '+f.name+': '+n+' screens'+(used<n?', '+used+' in use on the dash':'')+(datOk?' + I/O setup':'')+'. Showing screen '+(start+1)+', the dash\'s start screen.'+(notes.length?'\n'+notes.join('\n'):'')+'\nChange what you need, then use Download dash backup (.tgz).');}
 
 /* ---- position & size bar under the screen: type exact numbers so gauges can match ---- */
@@ -1253,10 +1253,10 @@ function buildToolbar(){const b=(t,fn,cls,title)=>el('button',{class:cls||'',tit
   const live=el('label',{class:'chk'},el('input',{type:'checkbox',checked:engine,onchange:e=>{engine=e.target.checked;}}),'Live data');
   TB.replaceChildren(
     el('div',{class:'row'},el('div',{class:'brand'},el('b',null,'Pro Dash Layout Builder'),el('span',null,'Holley '+sizeName()+' · firmware '+D.version)),
-      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.4')),
+      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.5')),
     el('div',{class:'row'},
       b('Add gauge',()=>{clearUI();addGauge(640,240);}),b('Add label',()=>{clearUI();addLabel(560,220);}),b('Add switch',()=>{clearUI();addSwitch(540,190);}),b('Background',()=>backgroundLibrary(),'','Holley pictures, plain backgrounds with your own colour, or your own picture'),b('Gauge faces',()=>FP?closeFacePanel():openFacePanel(),'','Design printed gauge faces for this screen'),
-      b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini or backup',()=>openFile(),'','A screen layout (.ini), a whole dash backup (.tgz) from Backup Configuration, or the ECU global config (.hefi) to name its inputs and outputs'),b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
+      b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini, backup or tune',()=>openFile(),'','A screen layout (.ini), a whole dash backup (.tgz) from Backup Configuration, or the ECU global config (.hefi) to name its inputs and outputs'),b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
     el('div',{class:'tip'},'Drag a gauge to move it. Drag its yellow corner to resize. Click a gauge for Move / Customize / Delete, or double-click to customize. Right-click to copy, paste or duplicate (Ctrl+C / Ctrl+V / Ctrl+D). Shift-click or drag a box on empty space to select several. Click empty space for the dash\'s Add / Layout / Background menu. Arrow keys nudge, Delete removes, Ctrl+Z undoes. Your work is saved in this browser.'));
   requestAnimationFrame(fit);}
 function builderInit(){document.title='Pro Dash Layout Builder';document.body.classList.add('builder');usb=true;S.seen=true;V.screen='customize';V.customize=true;V.snapshot=deep(curLayout());
