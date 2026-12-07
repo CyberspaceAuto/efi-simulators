@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Pro Dash Layout Builder 4.5 (Dec 7 2026)">
+<meta name="version" content="Pro Dash Layout Builder 4.6 (Dec 7 2026)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Test site: keep it out of search engines until it goes public. -->
 <meta name="robots" content="noindex, indexifembedded">
@@ -57,7 +57,7 @@ a{color:#7cb7ff}
 <li>Tap <b class="ui">Utilities</b> → <b class="ui">Backup/Restore</b> → <b class="ui">Restore Configuration</b>, pick your file and tap <b class="ui">Restore</b>.</li>
 <li>Turn the dash off and on again. The new screens and inputs are used from then on.</li>
 </ol>
-<div class="box"><b>Version:</b> Pro Dash Layout Builder 4.5 (Dec 7 2026).</div>
+<div class="box"><b>Version:</b> Pro Dash Layout Builder 4.6 (Dec 7 2026).</div>
 <div class="box"><b>Built from:</b> the factory screens, backgrounds, gauge settings and channel list come from Holley Pro Dash firmware 6.0.269 (file update-prodash-6.0.269.bin; the dash's About page shows it as "SW version 6.0 build 269").</div>
 <div class="box"><b>Dash firmware:</b> the dash backup needs Pro Dash firmware 6.0.269 or newer (Configuration &rarr; About shows the build). Older firmware can't read it. Update the dash first with Holley's free firmware download; the screen-by-screen <code>.ini</code> files work on any version.</div>
 <div class="box"><b>Test version:</b> the backup's setup has only been checked against one 6.86" dash so far.</div>
@@ -83,12 +83,12 @@ a{color:#7cb7ff}
 <p>Already have your dash mostly set up? Bring it into the builder, change what you need, and put it back.</p>
 <ol>
 <li>On the dash: <b class="ui">Utilities</b> → <b class="ui">Backup/Restore</b> → <b class="ui">Backup Configuration</b>, saving to a USB stick.</li>
-<li>In the builder, pick your dash size and ECU at the top, then click <b class="ui">Open .ini, backup or tune</b> and choose that <code>.tgz</code> file (or drag it onto the page).</li>
+<li>In the builder, pick your dash size and ECU at the top, then click <b class="ui">Open .ini or backup</b> and choose that <code>.tgz</code> file (or drag it onto the page).</li>
 <li>Your screens, backgrounds, inputs, outputs, shift light and the other Dash setup settings are loaded. Change what you need.</li>
 <li>Click <b class="ui">Download dash backup (.tgz)</b> and restore it on the dash as described above.</li>
 </ol>
 <p>Anything you don't change goes back to the dash exactly as it was, including settings the builder doesn't show.</p>
-<p>Inputs and outputs set up in the <b>ECU</b> (for example a nitrous pressure sensor on a Dominator input) are not in the dash backup: the dash gets their names from the ECU when it is connected. To pick them by name in the builder, also open the ECU's global config (<code>.hefi</code>, from Holley EFI software or the dash's Utilities &rarr; Global Config &rarr; Download) with <b class="ui">Open .ini, backup or tune</b>. The builder only reads the names from it; the .hefi is not changed and is not put into the dash backup.</p>
+<p>Inputs and outputs set up in the <b>ECU</b> (for example a nitrous pressure sensor on a Dominator input) are not in the dash backup: the dash gets their names from the ECU when it is connected. To pick them by name in the builder, also load the ECU's tune with the button next to <b class="ui">Open .ini or backup</b>. It follows the ECU you pick: <b class="ui">Load .hefi file</b> for HP and Dominator (the global config from Holley EFI software or the dash's Utilities &rarr; Global Config &rarr; Download), <b class="ui">Load .terx file</b> for Terminator X (input names; output names aren't read yet) and <b class="ui">Load .sniper file</b> for Sniper (the names of its three custom inputs). The builder only reads the names; the tune is not changed and is not put into the dash backup.</p>
 
 <div class="box"><b>Tip:</b> you can practice these exact steps first in the builder. The menus that open when you click the screen are the same ones the dash shows.</div>
 

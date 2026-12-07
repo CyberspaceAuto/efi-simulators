@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.5 (Dec 7 2026) |
+| Builder version | 4.6 (Dec 7 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,19 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.6 (Dec 7 2026)
+- New tune button next to "Open .ini or backup" that follows the ECU picker: "Load .hefi file" for HP and Dominator,
+  "Load .terx file" for Terminator X, "Load .sniper file" for Sniper, and no button for Standalone. The open button is
+  back to "Open .ini or backup" (dash files only).
+- Terminator X (.terx): reads the ECU's input names (block 0xA3: 50 input slots of 0x170 bytes, name first, +0x2C = 1
+  when set up) and shows them by name in the channel list. Tested with our own CAN IO tune (Trans Pressure, CAN Only,
+  12v CAN ... on inputs 1-7, matching the inputs that tune broadcast in our CAN captures). Output names aren't read yet:
+  no sample tune with named outputs.
+- Sniper (.sniper): reads the names of the Sniper's three custom inputs and shows them on the Custom1-3 channels. Tested
+  with Holley's Race Cam base tune and our own Sniper 1/2 tunes (all still named "Custom #1-3", so nothing changes for
+  them); a tune with renamed custom inputs hasn't been tried.
+- As with the .hefi, numbering by input slot (dash channel 376+N) isn't yet checked on a running Terminator X.
+
 ### 4.5 (Dec 7 2026)
 - The open button is now "Open .ini, backup or tune", so it's clear it also takes the ECU tune / global config (.hefi).
   The help page and messages use the new name.

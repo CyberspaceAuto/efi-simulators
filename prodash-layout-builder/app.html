@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Pro Dash Layout Builder 4.5 (Dec 7 2026)">
+<meta name="version" content="Pro Dash Layout Builder 4.6 (Dec 7 2026)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Test site: keep it out of search engines until it goes public. -->
 <meta name="robots" content="noindex, indexifembedded">
@@ -1102,6 +1102,37 @@ async function openHefi(f){const io=hefiIo(new Uint8Array(await f.arrayBuffer())
   const ni=io.ins.filter(Boolean).length,no=io.outs.filter(Boolean).length;persist();buildToolbar();
   info(`Read ${f.name}: ${ni} ECU input${ni===1?'':'s'} and ${no} output${no===1?'':'s'}.\nThey now show by name in the channel list, for example "${chLabel(377+io.ins.findIndex(Boolean))}".\nThe .hefi only names them; it isn't changed or put into the dash backup.`);}
 
+/* ---- ECU tune files for the other ECUs ----
+   Terminator X (.terx): starts AF BE ED DE, then blocks {type, version, size incl. this 12-byte header}; block 0xA3 is the
+   I/O table: +0x0C input count (50), then input records of 0x170 bytes, name first, +0x2C = 1 when the input is set up. Inputs are numbered by slot like the
+   Dominator's (dash channel 376+N). Its output names aren't decoded yet (no sample with named outputs).
+   Sniper (.sniper): starts AD DE EF BE; the sensor block holds the three custom inputs as 0x144-byte records: name
+   (16 bytes), units (8), printf format. They are the dash's Custom1-3 channels (45-47). */
+const TUNE_EXT={HP:'.hefi',DOMINATOR:'.hefi',TERMX:'.terx',SNIPER:'.sniper'};
+function tuneName(bytes,o,n){let s='';for(let k=0;k<n;k++){const c=bytes[o+k];if(c===0)return s;if(c<32||c>126)return null;s+=String.fromCharCode(c);}return null;}
+function terxIo(bytes){const dv=new DataView(bytes.buffer,bytes.byteOffset);if(bytes.length<24||dv.getUint32(0,true)!==0xDEEDBEAF)return null;
+  for(let o=12;o+12<=bytes.length;){const t=dv.getUint32(o,true),size=dv.getUint32(o+8,true);if(t===0xFF000000||size<12)break;
+    if(t===0xA3){const n=dv.getUint32(o+12,true),ins=[];if(n<1||n>200||16+n*0x170>size)return null;
+      for(let i=0;i<n;i++){const r=o+16+i*0x170,nm=tuneName(bytes,r,32);ins.push(nm==null||dv.getUint32(r+0x2C,true)!==1?'':nm.trim());}return ins.some(Boolean)?{ins,outs:[]}:null;} /* slots without a text name (a few hold numbers) stay unnamed */
+    o+=size;}
+  return null;}
+function sniperCustom(bytes){const dv=new DataView(bytes.buffer,bytes.byteOffset);if(bytes.length<24||dv.getUint32(0,true)!==0xBEEFDEAD)return null;
+  for(let o=12;o+3*0x144<=bytes.length;o+=4){if(bytes[o+0x18]!==37||bytes[o+0x18+0x144]!==37||bytes[o+0x18+0x288]!==37)continue; // '%' format strings 0x144 apart
+    const names=[0,1,2].map(k=>tuneName(bytes,o+k*0x144,16)),units=[0,1,2].map(k=>tuneName(bytes,o+k*0x144+16,8));
+    if(names.every(n=>n&&n.trim())&&units.every(u=>u!=null))return names.map(n=>n.trim());}
+  return null;}
+async function openTune(){const ext=TUNE_EXT[S.mode];if(!ext)return;const f=await pickUserFile(ext+','+ext.toUpperCase());if(!f)return;
+  if(!f.name.toLowerCase().endsWith(ext))return info(`With ${D.modes[S.mode].name} picked, choose the ECU's ${ext} file.`);
+  if(ext==='.hefi')return openHefi(f);
+  const bytes=new Uint8Array(await f.arrayBuffer());
+  if(ext==='.terx'){const io=terxIo(bytes);if(!io)return info(f.name+' could not be read. Pick the .terx tune from Terminator X software.');
+    S.ecuHefi={};io.ins.forEach((n,i)=>{if(n)S.ecuHefi[377+i]=n;});S.ecuHefiFile=f.name;const ni=io.ins.filter(Boolean).length;persist();buildToolbar();
+    return info(`Read ${f.name}: ${ni} ECU input${ni===1?'':'s'}.\nThey now show by name in the channel list${ni?', for example "'+chLabel(377+io.ins.findIndex(Boolean))+'"':''}.\nOutput names from a .terx aren't read yet. The tune is only read; it isn't changed or put into the dash backup.`);}
+  const c=sniperCustom(bytes);if(!c)return info(f.name+' could not be read. Pick the .sniper tune from Sniper software.');
+  S.ecuHefi={};c.forEach((n,i)=>{if(n&&n!=='Custom #'+(i+1))S.ecuHefi[45+i]=n;});S.ecuHefiFile=f.name;persist();buildToolbar();
+  const named=Object.keys(S.ecuHefi).length;
+  info(`Read ${f.name}: the Sniper's custom inputs are ${c.map(n=>'"'+n+'"').join(', ')}.`+(named?`\nThey now show by name in the channel list, for example "${chLabel(+Object.keys(S.ecuHefi)[0])}".`:`\nThey still have their factory names, so the channel list is unchanged.`)+'\nThe tune is only read; it isn\'t changed or put into the dash backup.');}
+
 /* ---- open a dash backup (.tgz from the dash's Backup Configuration, or one the builder made) ---- */
 function bytesB64(b){let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
 async function untar(blob){const buf=new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -1167,7 +1198,7 @@ async function openBackup(f){let files;try{files=await untar(f);}catch(e){return
   if(missing)notes.push(missing+' background picture'+(missing>1?'s were':' was')+' not in the backup. Upload '+(missing>1?'them':'it')+' again.');
   if(unknown.length)notes.push('Kept exactly as the dash had them (the builder can\'t edit their sensor type yet): '+unknown.join(', ')+'.');
   if(!kept)notes.push('It is too big to keep in this browser (large background pictures), so download your backup before closing the page.');
-  const ecu=Object.keys(S.ecuNames).length;if(ecu)notes.push(ecu+' ECU input'+(ecu>1?'s are':' is')+' named after '+(ecu>1?'their gauges':'its gauge')+'. The dash gets the real names from the ECU; to see them here, also open the ECU\'s global config (.hefi) with Open .ini, backup or tune.');
+  const ecu=Object.keys(S.ecuNames).length;if(ecu)notes.push(ecu+' ECU input'+(ecu>1?'s are':' is')+' named after '+(ecu>1?'their gauges':'its gauge')+'. The dash gets the real names from the ECU; to see them here, also load the ECU tune with the button next to Open .ini or backup (Load .hefi file for HP and Dominator).');
   info('Opened '+f.name+': '+n+' screens'+(used<n?', '+used+' in use on the dash':'')+(datOk?' + I/O setup':'')+'. Showing screen '+(start+1)+', the dash\'s start screen.'+(notes.length?'\n'+notes.join('\n'):'')+'\nChange what you need, then use Download dash backup (.tgz).');}
 
 /* ---- position & size bar under the screen: type exact numbers so gauges can match ---- */
@@ -1253,10 +1284,10 @@ function buildToolbar(){const b=(t,fn,cls,title)=>el('button',{class:cls||'',tit
   const live=el('label',{class:'chk'},el('input',{type:'checkbox',checked:engine,onchange:e=>{engine=e.target.checked;}}),'Live data');
   TB.replaceChildren(
     el('div',{class:'row'},el('div',{class:'brand'},el('b',null,'Pro Dash Layout Builder'),el('span',null,'Holley '+sizeName()+' · firmware '+D.version)),
-      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.5')),
+      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.6')),
     el('div',{class:'row'},
       b('Add gauge',()=>{clearUI();addGauge(640,240);}),b('Add label',()=>{clearUI();addLabel(560,220);}),b('Add switch',()=>{clearUI();addSwitch(540,190);}),b('Background',()=>backgroundLibrary(),'','Holley pictures, plain backgrounds with your own colour, or your own picture'),b('Gauge faces',()=>FP?closeFacePanel():openFacePanel(),'','Design printed gauge faces for this screen'),
-      b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini, backup or tune',()=>openFile(),'','A screen layout (.ini), a whole dash backup (.tgz) from Backup Configuration, or the ECU global config (.hefi) to name its inputs and outputs'),b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
+      b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini or backup',()=>openFile(),'','A screen layout (.ini) or a whole dash backup (.tgz) from Backup Configuration'),TUNE_EXT[S.mode]?b('Load '+TUNE_EXT[S.mode]+' file',openTune,'',{HP:'Read the ECU global config (.hefi) so its inputs and outputs show by name in the channel list',DOMINATOR:'Read the ECU global config (.hefi) so its inputs and outputs show by name in the channel list',TERMX:'Read the Terminator X tune (.terx) so its inputs show by name in the channel list',SNIPER:'Read the Sniper tune (.sniper) so its custom inputs show by name in the channel list'}[S.mode]):null,b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
     el('div',{class:'tip'},'Drag a gauge to move it. Drag its yellow corner to resize. Click a gauge for Move / Customize / Delete, or double-click to customize. Right-click to copy, paste or duplicate (Ctrl+C / Ctrl+V / Ctrl+D). Shift-click or drag a box on empty space to select several. Click empty space for the dash\'s Add / Layout / Background menu. Arrow keys nudge, Delete removes, Ctrl+Z undoes. Your work is saved in this browser.'));
   requestAnimationFrame(fit);}
 function builderInit(){document.title='Pro Dash Layout Builder';document.body.classList.add('builder');usb=true;S.seen=true;V.screen='customize';V.customize=true;V.snapshot=deep(curLayout());
