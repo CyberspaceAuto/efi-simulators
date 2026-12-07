@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Pro Dash Layout Builder 4.3 (Dec 7 2026)">
+<meta name="version" content="Pro Dash Layout Builder 4.4 (Dec 7 2026)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Test site: keep it out of search engines until it goes public. -->
 <meta name="robots" content="noindex, indexifembedded">
@@ -217,7 +217,7 @@ function chVal(ch){ch=+ch;const io=ioState();
   case 55:return L.cts>185?1:0;case 3:return engine?1.8+L.tps*.08:0;case 4:return engine?4+L.tps*.6:0;case 19:return engine?6+L.rpm*L.tps/2000:0;case 18:return 14.2;
   case 223:return S.ssrOut[1]?1:0;case 207:return S.ssrOut[1]&&L.tps>80?100:0;default:return 0;}}
 function sensorValue(r){const s=SENSORS[r.type]||'';if(/oil/i.test(s))return L.oil;if(/CTS/.test(s))return L.cts;if(/MAT/.test(s))return L.mat;if(/psi/i.test(s))return 40+Math.sin(L.t)*3;return 2.5;}
-function chLabel(ch){const c=D.channels[ch];if(!c)return 'Invalid Channel';const n=S.ecuNames&&S.ecuNames[ch];return n?c.l+' ('+n+')':c.l;} // ECU input names learned from an opened backup
+function chLabel(ch){const c=D.channels[ch];if(!c)return 'Invalid Channel';const n=(S.ecuHefi&&S.ecuHefi[ch])||(S.ecuNames&&S.ecuNames[ch]);return n?c.l+' ('+n+')':c.l;} // ECU input/output names from an opened .hefi, else from an opened backup's gauges
 function chUnits(ch){const c=D.channels[ch];return c?c.u:'';}
 
 /* ================= gauge drawing ================= */
@@ -466,7 +466,7 @@ function chooser(items,x,y,title){return new Promise(res=>{const L1=layer();L1.o
 
 /* ================= channel picker (manual p.25, release-notes p.4) ================= */
 const GROUPS=['All Channels','Boost','Fuel','Idle','IO/Inputs','IO/Outputs','Local I/O','Misc','Nitrous','Sensor','Spark','System','Transmission','Drive by Wire'];
-function enabledChannels(){const set=new Set([2,3,4,5,6,7,16,17,19,27,34,36,37,39,40,41,42,43,173,2011,2016,2017,2018]);for(const l of modeLayouts())for(const it of l.items.analogMeters||[])set.add(+it.channel);
+function enabledChannels(){const set=new Set([2,3,4,5,6,7,16,17,19,27,34,36,37,39,40,41,42,43,173,2011,2016,2017,2018]);for(const k in Object.assign({},S.ecuNames,S.ecuHefi))set.add(+k);for(const l of modeLayouts())for(const it of l.items.analogMeters||[])set.add(+it.channel);
   ioState().inputs.forEach((r,i)=>{if(r.type)set.add(377+i);});return set;}
 function channelPicker(current){return new Promise(res=>{const L1=layer();L1.style.background='rgba(0,0,0,.35)';let grp='All Channels',sel=current,incl=false,sort=false;
   const b=win(L1,'dig-dash',254,40,772,400,()=>{L1.remove();res(null);});
@@ -1078,9 +1078,29 @@ async function downloadBackup(){clearUI();const inp=el('input',{value:fatName('P
   modeLayouts().slice(0,10).forEach(l=>{if(l.bgData&&!seen.has(l.bg)){seen.add(l.bg);files.push({name:'internal/images/'+l.bg,data:dataUrlBytes(l.bgData)});}});
   const a=el('a',{href:URL.createObjectURL(await tarGz(files)),download:fatName(name,'.tgz')});document.body.append(a);a.click();a.remove();
   builderToast('Downloaded the dash backup. Restore it on the dash from Utilities > Backup/Restore.');}
-async function openFile(f){if(!f)f=await pickUserFile('.ini,.INI,.tgz,.TGZ');if(!f)return;if(/\.(tgz|tar\.gz)$/i.test(f.name))return openBackup(f);if(!/\.ini$/i.test(f.name))return info('Pick a Pro Dash layout file (.ini) or a dash backup (.tgz).');
+async function openFile(f){if(!f)f=await pickUserFile('.ini,.INI,.tgz,.TGZ,.hefi,.HEFI');if(!f)return;if(/\.(tgz|tar\.gz)$/i.test(f.name))return openBackup(f);if(/\.hefi$/i.test(f.name))return openHefi(f);if(!/\.ini$/i.test(f.name))return info('Pick a Pro Dash layout file (.ini), a dash backup (.tgz) or your ECU\'s global config (.hefi).');
   const lay=iniToLayout(await f.text());if(!Object.values(lay.items).some(a=>a.length)&&!lay.bg)return info(f.name+' does not look like a Pro Dash layout file.');
   clearUI();modeLayouts()[S.idx]=lay;V.sel=null;V.snapshot=deep(lay);persist();buildToolbar();builderToast('Loaded '+f.name+' into screen '+(S.idx+1)+'.');}
+
+/* ---- ECU input/output names from a Holley EFI global config (.hefi) ----
+   A .hefi starts with 0xDEADBEEF. Its I/O block (the ECU's I/O table, 119572 bytes, as in Holley's dash programs) is a
+   12-byte header (+4 = the block's length, 119572), 80 input records of 0x14C bytes, then 62 output records of 0x5DC bytes, each starting with its name.
+   A name whose first byte is 0 is an unused slot. The dash numbers them by slot: ECU Input N = channel 376+N, Output N =
+   channel 576+N (Input 1..200 / Output 1..200 in the dash's channel list). The block is found by its shape, not a fixed
+   offset, so other .hefi versions work as long as the table keeps its layout. */
+function hefiIo(bytes){const dv=new DataView(bytes.buffer,bytes.byteOffset),NI=80,NO=62,RI=0x14C,RO=0x5DC,size=12+NI*RI+NO*RO;
+  if(bytes.length<size||dv.getUint32(0,true)!==0xDEADBEEF)return null;
+  const nameAt=o=>{let s='';for(let k=0;k<20;k++){const c=bytes[o+k];if(c===0){if(k===0)continue;return {ok:true,name:bytes[o]?s:''};}if(c<32||c>126)return {ok:false};s+=String.fromCharCode(c);}return {ok:false};};
+  for(let x=0;x+size<=bytes.length;x+=4){if(dv.getUint32(x+4,true)!==size)continue;/* the block header holds its own length */let ok=true,used=0;const ins=[],outs=[];
+    for(let i=0;i<NI&&ok;i++){const r=nameAt(x+12+i*RI);ok=r.ok;if(ok){ins.push(r.name.trim());if(r.name.trim())used++;}}
+    for(let j=0;j<NO&&ok;j++){const r=nameAt(x+12+NI*RI+j*RO);ok=r.ok;if(ok){outs.push(r.name.trim());if(r.name.trim())used++;}}
+    if(ok&&used>=2)return {ins,outs};}
+  return null;}
+async function openHefi(f){const io=hefiIo(new Uint8Array(await f.arrayBuffer()));
+  if(!io)return info(f.name+' could not be read. Pick the .hefi global configuration file from Holley EFI software or the dash (Utilities > Global Config > Download).');
+  S.ecuHefi={};io.ins.forEach((n,i)=>{if(n)S.ecuHefi[377+i]=n;});io.outs.forEach((n,i)=>{if(n)S.ecuHefi[577+i]=n;});S.ecuHefiFile=f.name;
+  const ni=io.ins.filter(Boolean).length,no=io.outs.filter(Boolean).length;persist();buildToolbar();
+  info(`Read ${f.name}: ${ni} ECU input${ni===1?'':'s'} and ${no} output${no===1?'':'s'}.\nThey now show by name in the channel list, for example "${chLabel(377+io.ins.findIndex(Boolean))}".\nThe .hefi only names them; it isn't changed or put into the dash backup.`);}
 
 /* ---- open a dash backup (.tgz from the dash's Backup Configuration, or one the builder made) ---- */
 function bytesB64(b){let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
@@ -1147,7 +1167,7 @@ async function openBackup(f){let files;try{files=await untar(f);}catch(e){return
   if(missing)notes.push(missing+' background picture'+(missing>1?'s were':' was')+' not in the backup. Upload '+(missing>1?'them':'it')+' again.');
   if(unknown.length)notes.push('Kept exactly as the dash had them (the builder can\'t edit their sensor type yet): '+unknown.join(', ')+'.');
   if(!kept)notes.push('It is too big to keep in this browser (large background pictures), so download your backup before closing the page.');
-  const ecu=Object.keys(S.ecuNames).length;if(ecu)notes.push(ecu+' ECU input'+(ecu>1?'s are':' is')+' named after '+(ecu>1?'their gauges':'its gauge')+' (the ECU gives the dash these names when it is connected).');
+  const ecu=Object.keys(S.ecuNames).length;if(ecu)notes.push(ecu+' ECU input'+(ecu>1?'s are':' is')+' named after '+(ecu>1?'their gauges':'its gauge')+'. The dash gets the real names from the ECU; to see them here, also open the ECU\'s global config (.hefi) with Open .ini or backup.');
   info('Opened '+f.name+': '+n+' screens'+(used<n?', '+used+' in use on the dash':'')+(datOk?' + I/O setup':'')+'. Showing screen '+(start+1)+', the dash\'s start screen.'+(notes.length?'\n'+notes.join('\n'):'')+'\nChange what you need, then use Download dash backup (.tgz).');}
 
 /* ---- position & size bar under the screen: type exact numbers so gauges can match ---- */
@@ -1233,10 +1253,10 @@ function buildToolbar(){const b=(t,fn,cls,title)=>el('button',{class:cls||'',tit
   const live=el('label',{class:'chk'},el('input',{type:'checkbox',checked:engine,onchange:e=>{engine=e.target.checked;}}),'Live data');
   TB.replaceChildren(
     el('div',{class:'row'},el('div',{class:'brand'},el('b',null,'Pro Dash Layout Builder'),el('span',null,'Holley '+sizeName()+' · firmware '+D.version)),
-      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.3')),
+      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.4')),
     el('div',{class:'row'},
       b('Add gauge',()=>{clearUI();addGauge(640,240);}),b('Add label',()=>{clearUI();addLabel(560,220);}),b('Add switch',()=>{clearUI();addSwitch(540,190);}),b('Background',()=>backgroundLibrary(),'','Holley pictures, plain backgrounds with your own colour, or your own picture'),b('Gauge faces',()=>FP?closeFacePanel():openFacePanel(),'','Design printed gauge faces for this screen'),
-      b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini or backup',()=>openFile(),'','A screen layout (.ini) or a whole dash backup (.tgz) from Backup Configuration'),b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
+      b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini or backup',()=>openFile(),'','A screen layout (.ini), a whole dash backup (.tgz) from Backup Configuration, or the ECU global config (.hefi) to name its inputs and outputs'),b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
     el('div',{class:'tip'},'Drag a gauge to move it. Drag its yellow corner to resize. Click a gauge for Move / Customize / Delete, or double-click to customize. Right-click to copy, paste or duplicate (Ctrl+C / Ctrl+V / Ctrl+D). Shift-click or drag a box on empty space to select several. Click empty space for the dash\'s Add / Layout / Background menu. Arrow keys nudge, Delete removes, Ctrl+Z undoes. Your work is saved in this browser.'));
   requestAnimationFrame(fit);}
 function builderInit(){document.title='Pro Dash Layout Builder';document.body.classList.add('builder');usb=true;S.seen=true;V.screen='customize';V.customize=true;V.snapshot=deep(curLayout());

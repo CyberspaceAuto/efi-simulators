@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.3 (Dec 7 2026) |
+| Builder version | 4.4 (Dec 7 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,17 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.4 (Dec 7 2026)
+- Open .ini or backup also takes the ECU's global config (.hefi, from Holley EFI software or the dash's Utilities >
+  Global Config > Download). The builder reads the names of the ECU's inputs and outputs from it and shows them in the
+  channel list, for example "Input 1 (Gear Position)" or "Output 2 (WaterPump)", so gauges can be put on ECU inputs by
+  name. Named inputs and outputs are listed without "Include disabled". The .hefi is only read: it isn't changed and
+  doesn't go into the dash backup. (A dash backup can't name ECU inputs: the dash gets those names from the ECU.)
+- The .hefi's I/O table is found by its shape (a 119572-byte block: 80 input and 62 output slots, the same table
+  Holley's dash programs use); ECU Input N is channel 376+N and Output N is 576+N, numbered by slot. Tested with a
+  customer's Dominator .hefi (38 inputs, 32 outputs). Not yet checked against a running car.
+- The help page explains where ECU inputs come from.
+
 ### 4.3 (Dec 7 2026)
 Opening a dash backup (.tgz from the dash's Backup Configuration), from a customer report:
 - The builder now uses the dash's own screen count and start screen. A dash set to 4 screens opens with 4, on the

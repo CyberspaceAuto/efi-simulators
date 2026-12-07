@@ -213,7 +213,7 @@ function chVal(ch){ch=+ch;const io=ioState();
   case 55:return L.cts>185?1:0;case 3:return engine?1.8+L.tps*.08:0;case 4:return engine?4+L.tps*.6:0;case 19:return engine?6+L.rpm*L.tps/2000:0;case 18:return 14.2;
   case 223:return S.ssrOut[1]?1:0;case 207:return S.ssrOut[1]&&L.tps>80?100:0;default:return 0;}}
 function sensorValue(r){const s=SENSORS[r.type]||'';if(/oil/i.test(s))return L.oil;if(/CTS/.test(s))return L.cts;if(/MAT/.test(s))return L.mat;if(/psi/i.test(s))return 40+Math.sin(L.t)*3;return 2.5;}
-function chLabel(ch){const c=D.channels[ch];if(!c)return 'Invalid Channel';const n=S.ecuNames&&S.ecuNames[ch];return n?c.l+' ('+n+')':c.l;} // ECU input names learned from an opened backup
+function chLabel(ch){const c=D.channels[ch];if(!c)return 'Invalid Channel';const n=(S.ecuHefi&&S.ecuHefi[ch])||(S.ecuNames&&S.ecuNames[ch]);return n?c.l+' ('+n+')':c.l;} // ECU input/output names from an opened .hefi, else from an opened backup's gauges
 function chUnits(ch){const c=D.channels[ch];return c?c.u:'';}
 
 /* ================= gauge drawing ================= */
@@ -436,7 +436,7 @@ function chooser(items,x,y,title){return new Promise(res=>{const L1=layer();L1.o
 
 /* ================= channel picker (manual p.25, release-notes p.4) ================= */
 const GROUPS=['All Channels','Boost','Fuel','Idle','IO/Inputs','IO/Outputs','Local I/O','Misc','Nitrous','Sensor','Spark','System','Transmission','Drive by Wire'];
-function enabledChannels(){const set=new Set([2,3,4,5,6,7,16,17,19,27,34,36,37,39,40,41,42,43,173,2011,2016,2017,2018]);for(const l of modeLayouts())for(const it of l.items.analogMeters||[])set.add(+it.channel);
+function enabledChannels(){const set=new Set([2,3,4,5,6,7,16,17,19,27,34,36,37,39,40,41,42,43,173,2011,2016,2017,2018]);for(const k in Object.assign({},S.ecuNames,S.ecuHefi))set.add(+k);for(const l of modeLayouts())for(const it of l.items.analogMeters||[])set.add(+it.channel);
   ioState().inputs.forEach((r,i)=>{if(r.type)set.add(377+i);});return set;}
 function channelPicker(current){return new Promise(res=>{const L1=layer();L1.style.background='rgba(0,0,0,.35)';let grp='All Channels',sel=current,incl=false,sort=false;
   const b=win(L1,'dig-dash',254,40,772,400,()=>{L1.remove();res(null);});
