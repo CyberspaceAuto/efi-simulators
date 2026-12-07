@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.7 (Dec 7 2026) |
+| Builder version | 4.8 (Dec 7 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,18 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.8 (Dec 7 2026)
+- Test gauges now covers every input, in folding sections so it stays tidy: On screen N (the screen's gauges and
+  switches, open), Dash inputs and outputs (IO1-IO13, switches, speed inputs and SSR outputs as set up in Dash setup,
+  each with a likely range for its sensor type), ECU inputs and outputs (named from an opened tune or backup), and
+  Find any channel (search by name or number and add a slider for it). Sweep all runs everything listed.
+- Fixed the dash's own channel numbers (checked against the dash's config file, the way its program numbers them):
+  IO1-IO13 are 2017-2029 (named as set up in Dash setup, e.g. "Fuel Level", "left.turn"), switches 2030-2033 ([next],
+  [prev]), SSR outputs 2034-2037, speed inputs 2038-2039, Trip 1/2 2050/2051, Driveshaft RPM 2052, Gear (Calc) 2054.
+  Before, the dash's inputs were offered as 377-389, which on the real dash are the ECU's inputs, and 2017/2018 were
+  wrongly called Trip 1/2 Odometer (Holley's own factory screens use 2017 for a fuel pressure input). Gauges made earlier
+  on a dash input through the channel list may point at an ECU input; re-pick their channel.
+
 ### 4.7 (Dec 7 2026)
 - "Live data" is now a Simulate drop-down with the 5" simulator's drive modes: Off (gauges hold still), Key on engine
   off (0 RPM, 0 oil pressure, 12.4 V: low-oil and low-voltage warnings fire as in the car), Idle (warms up, closed loop

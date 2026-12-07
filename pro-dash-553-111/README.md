@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Simulator version | 1.1 (Dec 2 2026) |
+| Simulator version | 1.2 (Dec 7 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/pro-dash-553-111/ |
 
 ## Note shown under the simulator
-Simulator version 1.1 (Dec 2 2026). Holley 12.3" Pro Dash (553-111) simulator. Built from Holley Pro Dash firmware 6.0.269 (file update-prodash-6.0.269.bin; the dash's About page shows it as "SW version 6.0 build 269"), which supplies the default layouts, gauge settings, channels, backgrounds and switch art; menus, dialogs and the customize workflow follow Holley's 553-111 user manual. Gauge drawing, live data and anything Holley doesn't document are approximations. Your changes are saved in this browser. "USB" in the simulator means your computer: exports download a real layout file and imports read one. Tap the dash for the buttons; swipe left or right to change layouts, or swipe down for the main menu.
+Simulator version 1.2 (Dec 7 2026). Holley 12.3" Pro Dash (553-111) simulator. Built from Holley Pro Dash firmware 6.0.269 (file update-prodash-6.0.269.bin; the dash's About page shows it as "SW version 6.0 build 269"), which supplies the default layouts, gauge settings, channels, backgrounds and switch art; menus, dialogs and the customize workflow follow Holley's 553-111 user manual. Gauge drawing, live data and anything Holley doesn't document are approximations. Your changes are saved in this browser. "USB" in the simulator means your computer: exports download a real layout file and imports read one. Tap the dash for the buttons; swipe left or right to change layouts, or swipe down for the main menu.
 
 ## Files in this folder
 - `index.html`: the EFI System Pro header with the simulator below it. Add `?embed=1` to leave out the header (only works inside efisystempro.com pages).
@@ -21,6 +21,14 @@ Simulator version 1.1 (Dec 2 2026). Holley 12.3" Pro Dash (553-111) simulator. B
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 1.2 (Dec 7 2026)
+- Fixed the dash's own channel numbers (checked against the dash's config file, the way its program numbers them):
+  IO1-IO13 are 2017-2029 (named as set up in Dash setup, e.g. "Fuel Level", "left.turn"), switches 2030-2033 ([next],
+  [prev]), SSR outputs 2034-2037, speed inputs 2038-2039, Trip 1/2 2050/2051, Driveshaft RPM 2052, Gear (Calc) 2054.
+  Before, the dash's inputs were offered as 377-389, which on the real dash are the ECU's inputs, and 2017/2018 were
+  wrongly called Trip 1/2 Odometer (Holley's own factory screens use 2017 for a fuel pressure input). Gauges made earlier
+  on a dash input through the channel list may point at an ECU input; re-pick their channel.
+
 ### 1.1 (Dec 2 2026)
 - The RPM Bar gauge (the firmware's "Racepak RPM Bar") now shows; before, only its selection box appeared because of a
   drawing error. It has 15 bulbs (the gauge's Segments setting + 1; the factory screens use 15), lighting left to right
