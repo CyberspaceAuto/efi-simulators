@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Pro Dash Layout Builder 4.2 (Dec 2 2026)">
+<meta name="version" content="Pro Dash Layout Builder 4.3 (Dec 7 2026)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Test site: keep it out of search engines until it goes public. -->
 <meta name="robots" content="noindex, indexifembedded">
@@ -217,7 +217,7 @@ function chVal(ch){ch=+ch;const io=ioState();
   case 55:return L.cts>185?1:0;case 3:return engine?1.8+L.tps*.08:0;case 4:return engine?4+L.tps*.6:0;case 19:return engine?6+L.rpm*L.tps/2000:0;case 18:return 14.2;
   case 223:return S.ssrOut[1]?1:0;case 207:return S.ssrOut[1]&&L.tps>80?100:0;default:return 0;}}
 function sensorValue(r){const s=SENSORS[r.type]||'';if(/oil/i.test(s))return L.oil;if(/CTS/.test(s))return L.cts;if(/MAT/.test(s))return L.mat;if(/psi/i.test(s))return 40+Math.sin(L.t)*3;return 2.5;}
-function chLabel(ch){const c=D.channels[ch];return c?c.l:'Invalid Channel';}
+function chLabel(ch){const c=D.channels[ch];if(!c)return 'Invalid Channel';const n=S.ecuNames&&S.ecuNames[ch];return n?c.l+' ('+n+')':c.l;} // ECU input names learned from an opened backup
 function chUnits(ch){const c=D.channels[ch];return c?c.u:'';}
 
 /* ================= gauge drawing ================= */
@@ -1059,7 +1059,7 @@ function dashCfgBytes(){const C=DASHCFG,base0=S.baseDat?b64bytes(S.baseDat):null
 // Digital_Dash.conf: the ECU's factory [Defaults], then every screen as [LayoutN]
 function dashConf(){const io=ioState(),d=Object.assign({},D.modes[S.mode].settings,S.baseDefaults||{},{Screen:'0',numScreens:String(numL()),clocksetbygps:String(!!io.misc.gpsTime),hdllog:String(!!io.misc.hdl)});
   const out=['[Defaults]',...Object.entries(d).map(([k,v])=>k+'='+v),''];
-  modeLayouts().slice(0,numL()).forEach((l,i)=>{const t=layoutToIni(l).trimEnd().split('\n');t[0]='[Layout'+i+']';if(!t.some(x=>x.startsWith('transswitchpos\\size=')))t.push('transswitchpos\\size=0');out.push(...t,'');});
+  modeLayouts().slice(0,10).forEach((l,i)=>{const t=layoutToIni(l).trimEnd().split('\n');t[0]='[Layout'+i+']';if(!t.some(x=>x.startsWith('transswitchpos\\size=')))t.push('transswitchpos\\size=0');out.push(...t,'');});
   if(S.basePlugins)out.push('[Plugins]',...S.basePlugins,'');else out.push('[Plugins]','plugin\\1\\na=libplugin-racepak.so','plugin\\1\\en=0','plugin\\size=0','');return out.join('\n');}
 function tarGz(files){const enc=new TextEncoder(),parts=[],now=Math.floor(Date.now()/1000);
   const oct=(v,n)=>v.toString(8).padStart(n-1,'0')+'\0';
@@ -1074,8 +1074,8 @@ function tarGz(files){const enc=new TextEncoder(),parts=[],now=Math.floor(Date.n
 async function downloadBackup(){clearUI();const inp=el('input',{value:fatName('ProDash_Config_'+ecuTag(),'')});
   const name=await pageDialog('Download dash backup',el('div',null,el('label',null,'File name',inp),el('p',null,'One file with all '+numL()+' screens, your backgrounds and the Local I/O setup. Copy it to the top folder of a USB stick, then on the dash use Utilities > Backup/Restore > Restore Configuration, pick the file, and power-cycle the dash.'),
     el('p',{class:'small'},'Make your own backup on the dash first (Backup Configuration) so you can go back. Restoring replaces every screen and the I/O setup on the dash.')),[['Cancel',null],['Download',()=>inp.value,true]]);if(name==null)return;
-  await bakeFaces();const H='home/root/.config/Holley/',enc=new TextEncoder(),files=[{name:H+'Digital_Dash.conf',data:enc.encode(dashConf())},{name:H+'dashconfig.dat',data:dashCfgBytes()},{name:H+'screenum',data:enc.encode((numL()-1)+'\n')}],seen=new Set();
-  modeLayouts().slice(0,numL()).forEach(l=>{if(l.bgData&&!seen.has(l.bg)){seen.add(l.bg);files.push({name:'internal/images/'+l.bg,data:dataUrlBytes(l.bgData)});}});
+  await bakeFaces();const H='home/root/.config/Holley/',enc=new TextEncoder(),files=[{name:H+'Digital_Dash.conf',data:enc.encode(dashConf())},{name:H+'dashconfig.dat',data:dashCfgBytes()},{name:H+'screenum',data:enc.encode(clamp(S.idx,0,numL()-1)+'\n')}],seen=new Set();
+  modeLayouts().slice(0,10).forEach(l=>{if(l.bgData&&!seen.has(l.bg)){seen.add(l.bg);files.push({name:'internal/images/'+l.bg,data:dataUrlBytes(l.bgData)});}});
   const a=el('a',{href:URL.createObjectURL(await tarGz(files)),download:fatName(name,'.tgz')});document.body.append(a);a.click();a.remove();
   builderToast('Downloaded the dash backup. Restore it on the dash from Utilities > Backup/Restore.');}
 async function openFile(f){if(!f)f=await pickUserFile('.ini,.INI,.tgz,.TGZ');if(!f)return;if(/\.(tgz|tar\.gz)$/i.test(f.name))return openBackup(f);if(!/\.ini$/i.test(f.name))return info('Pick a Pro Dash layout file (.ini) or a dash backup (.tgz).');
@@ -1101,7 +1101,7 @@ function datToIo(bytes){const C=DASHCFG,dv=new DataView(bytes.buffer,bytes.byteO
   delete S.io;const io=ioState(),unknown=[];
   io.inputs.forEach((r,i)=>{const base=C.inputs[i],code=u(base+0x5C),idx=SENSORS.indexOf(DASH_NAME[code]);r.name=nm(base)||r.name;
     if(idx>=0&&IO_CODES[i].includes(code)){r.type=idx;if(/^Custom/.test(SENSORS[idx]))r.cal=recCal(bytes,base);}
-    else{r.type=0;r.rawCode=code;r.rawIdx=0;r.notes='Sensor type '+code+' from the opened backup. The builder can\'t show it yet; it is kept unless you change it.';unknown.push(r.name);}});
+    else{const known={3:'Engine RPM (tach input)'}[code];r.type=0;r.rawCode=code;r.rawIdx=0;r.notes=(known||'Sensor type '+code)+' from the opened backup. The builder can\'t edit this type yet; it is kept unless you change it.';unknown.push(r.name+(known?' ('+known+')':''));}});
   const SPD_BACK=Object.fromEntries(Object.entries(SPD_TYPE).map(([k,v])=>[v,+k]));
   io.spd.forEach((r,i)=>{const base=C.speeds[i],code=u(base+0x5C);r.name=nm(base)||r.name;if(code in SPD_BACK)r.type=SPD_BACK[code];else unknown.push(r.name);});
   io.sw.forEach((r,i)=>{const base=C.switches[i],idx=SENSORS.indexOf(DASH_NAME[u(base+0x5C)]);r.name=nm(base)||r.name;r.type=idx>=0?idx:0;});
@@ -1129,8 +1129,13 @@ async function openBackup(f){let files;try{files=await untar(f);}catch(e){return
   let missing=0,faced=0;
   for(const l of lays){if(!l.bg||D.images.includes(l.bg))continue;const k=key('images/'+l.bg);
     if(k){l.bgData='data:image/'+(/\.png$/i.test(l.bg)?'png':'jpeg')+';base64,'+bytesB64(files[k]);if(restoreFaceMeta(l,readFaceMeta(files[k])))faced++;}else missing++;}
-  S.layouts[LK()]=lays;S.cfg.numLayouts=n;S.idx=0;
   const defs={};for(const line of secs.Defaults||[]){const i=line.indexOf('=');if(i>0)defs[line.slice(0,i)]=line.slice(i+1);}
+  // the dash keeps all its screens but shows only numScreens of them, starting on the one in screenum
+  const used=clamp(+defs.numScreens||n,1,n),sk=key('Holley/screenum'),start=sk?clamp(parseInt(new TextDecoder().decode(files[sk]))||0,0,used-1):0;
+  S.layouts[LK()]=lays;S.cfg.numLayouts=used;S.idx=start;
+  // ECU inputs/outputs: the dash learns their names from the ECU; a backup only has the channel number, so name them
+  // after the label of the gauge that shows them
+  S.ecuNames={};for(const l of lays)for(const it of l.items.analogMeters||[]){const c=D.channels[it.channel];if(c&&/^IO\//.test(c.g)&&qs(it.label).trim())S.ecuNames[it.channel]=S.ecuNames[it.channel]||qs(it.label).trim();}
   delete defs.Screen;delete defs.numScreens;S.baseDefaults=defs;S.basePlugins=secs.Plugins||null;
   let unknown=[];if(datOk){S.baseDat=bytesB64(dat);unknown=datToIo(dat);}
   const st=ioState();if('clocksetbygps' in defs)st.misc.gpsTime=defs.clocksetbygps==='true';if('hdllog' in defs)st.misc.hdl=defs.hdllog==='true';
@@ -1140,9 +1145,10 @@ async function openBackup(f){let files;try{files=await untar(f);}catch(e){return
   if(!datOk)notes.push(dat?'Its I/O setup is from a different dash firmware, so only the screens were loaded.':'It has no I/O setup, so only the screens were loaded.');
   if(faced)notes.push('The gauge faces on '+faced+' screen'+(faced>1?'s':'')+' can be edited again in Gauge faces.');
   if(missing)notes.push(missing+' background picture'+(missing>1?'s were':' was')+' not in the backup. Upload '+(missing>1?'them':'it')+' again.');
-  if(unknown.length)notes.push('Kept as the dash had them (the builder can\'t show their sensor type yet): '+unknown.join(', ')+'.');
+  if(unknown.length)notes.push('Kept exactly as the dash had them (the builder can\'t edit their sensor type yet): '+unknown.join(', ')+'.');
   if(!kept)notes.push('It is too big to keep in this browser (large background pictures), so download your backup before closing the page.');
-  info('Opened '+f.name+': '+n+' screens'+(datOk?' + I/O setup':'')+'.'+(notes.length?'\n'+notes.join('\n'):'')+'\nChange what you need, then use Download dash backup (.tgz).');}
+  const ecu=Object.keys(S.ecuNames).length;if(ecu)notes.push(ecu+' ECU input'+(ecu>1?'s are':' is')+' named after '+(ecu>1?'their gauges':'its gauge')+' (the ECU gives the dash these names when it is connected).');
+  info('Opened '+f.name+': '+n+' screens'+(used<n?', '+used+' in use on the dash':'')+(datOk?' + I/O setup':'')+'. Showing screen '+(start+1)+', the dash\'s start screen.'+(notes.length?'\n'+notes.join('\n'):'')+'\nChange what you need, then use Download dash backup (.tgz).');}
 
 /* ---- position & size bar under the screen: type exact numbers so gauges can match ---- */
 let SB=null,sbSel=null,sbKey='';
@@ -1227,7 +1233,7 @@ function buildToolbar(){const b=(t,fn,cls,title)=>el('button',{class:cls||'',tit
   const live=el('label',{class:'chk'},el('input',{type:'checkbox',checked:engine,onchange:e=>{engine=e.target.checked;}}),'Live data');
   TB.replaceChildren(
     el('div',{class:'row'},el('div',{class:'brand'},el('b',null,'Pro Dash Layout Builder'),el('span',null,'Holley '+sizeName()+' · firmware '+D.version)),
-      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.2')),
+      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.3')),
     el('div',{class:'row'},
       b('Add gauge',()=>{clearUI();addGauge(640,240);}),b('Add label',()=>{clearUI();addLabel(560,220);}),b('Add switch',()=>{clearUI();addSwitch(540,190);}),b('Background',()=>backgroundLibrary(),'','Holley pictures, plain backgrounds with your own colour, or your own picture'),b('Gauge faces',()=>FP?closeFacePanel():openFacePanel(),'','Design printed gauge faces for this screen'),
       b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),b('Open .ini or backup',()=>openFile(),'','A screen layout (.ini) or a whole dash backup (.tgz) from Backup Configuration'),b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),

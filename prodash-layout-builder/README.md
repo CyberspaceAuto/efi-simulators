@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.2 (Dec 2 2026) |
+| Builder version | 4.3 (Dec 7 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,19 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.3 (Dec 7 2026)
+Opening a dash backup (.tgz from the dash's Backup Configuration), from a customer report:
+- The builder now uses the dash's own screen count and start screen. A dash set to 4 screens opens with 4, on the
+  screen the dash starts on, instead of all 10 starting at screen 1 (which made it look as if the customer's own screen
+  hadn't come across).
+- Download dash backup keeps every screen the dash had (all 10), not only the ones in use, and writes the screen
+  showing in the builder as the dash's start screen. Restoring a backup no longer drops the unused screens.
+- ECU inputs and outputs are named after the gauge that shows them (for example "Input 1 (Nitrous Pressure)"). A
+  backup only holds their channel numbers; the ECU gives the dash the names when connected.
+- An input set to the dash's tach type (code 3) is now named as "Engine RPM (tach input)" in the note. It is still kept
+  exactly as the dash had it.
+- Tested with the customer's backup: the I/O file comes back byte for byte, with all 10 screens and the same start screen.
+
 ### 4.2 (Dec 2 2026)
 - The RPM Bar gauge (the firmware's "Racepak RPM Bar") now shows; before, only its selection box appeared because of a
   drawing error. It has 15 bulbs (the gauge's Segments setting + 1; the factory screens use 15), lighting left to right

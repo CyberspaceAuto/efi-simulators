@@ -213,7 +213,7 @@ function chVal(ch){ch=+ch;const io=ioState();
   case 55:return L.cts>185?1:0;case 3:return engine?1.8+L.tps*.08:0;case 4:return engine?4+L.tps*.6:0;case 19:return engine?6+L.rpm*L.tps/2000:0;case 18:return 14.2;
   case 223:return S.ssrOut[1]?1:0;case 207:return S.ssrOut[1]&&L.tps>80?100:0;default:return 0;}}
 function sensorValue(r){const s=SENSORS[r.type]||'';if(/oil/i.test(s))return L.oil;if(/CTS/.test(s))return L.cts;if(/MAT/.test(s))return L.mat;if(/psi/i.test(s))return 40+Math.sin(L.t)*3;return 2.5;}
-function chLabel(ch){const c=D.channels[ch];return c?c.l:'Invalid Channel';}
+function chLabel(ch){const c=D.channels[ch];if(!c)return 'Invalid Channel';const n=S.ecuNames&&S.ecuNames[ch];return n?c.l+' ('+n+')':c.l;} // ECU input names learned from an opened backup
 function chUnits(ch){const c=D.channels[ch];return c?c.u:'';}
 
 /* ================= gauge drawing ================= */
