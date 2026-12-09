@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.10 (Dec 9 2026) |
+| Builder version | 4.11 (Dec 9 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,19 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.11 (Dec 9 2026)
+- 7" Digital Dash backups: Open .ini or backup now opens a 7" dash backup (Dash_Config_<date>.tgz from the dash's
+  Utilities > Backup/Restore > Backup Configuration): all its screens, its start screen, its mode (Holley EFI or
+  Standalone), its own background pictures and its Local I/O setup. Download dash backup (.tgz) writes one back for the
+  dash's Restore Configuration.
+- Dash setup (I/O) for the 7": names and types of inputs IO1-IO10 (pins B1-B13). Types offered: disabled, I:RPM,
+  I:SW to 12V, 100psi Oil Pres, Holley CTS, Holley MAT (the ones seen in the 7"'s own files). Other types in an opened
+  backup are kept as they are. The inputs' names show in the channel list, and Simulate / Test gauges move them.
+- The 7"'s I/O file is written from the opened backup (or the 7"'s factory file), changing only the inputs you edit:
+  checked byte for byte against Holley's factory 7" backups. Not yet restored on a real 7" dash.
+- A 7" backup opened with a Pro Dash picked (or the other way round) says which dash to pick.
+- A 7" backup has no ECU input/output names (the dash leaves .hefi files out of it).
+
 ### 4.10 (Dec 9 2026)
 - The welcome box now mentions the 7" Digital Dash.
 
