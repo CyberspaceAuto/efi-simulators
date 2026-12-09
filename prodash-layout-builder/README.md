@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.8 (Dec 7 2026) |
+| Builder version | 4.9 (Dec 9 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,17 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.9 (Dec 9 2026)
+- New dash choice: 7" Digital Dash (Holley's older 800x480 dash). Pick it in the Dash list; its ECU list is Holley EFI /
+  Standalone. Its own factory screens, Holley extra layouts, backgrounds, channel list (with its own numbers and names)
+  and Add gauge types (Analog, Bargraph, Digital, Thin Analog, AFR Meter, RPM Bar, Symbol, Status LED, Graph, G Meter)
+  come from its firmware 6.0.203. The screen sits in the 7" housing (drawn from a photo of the dash).
+- 7" screens download as .ini files in the 7"'s own format (v=6, its gauge type numbers), and its .ini files open,
+  including older ones (their channel numbers are converted, as the dash does). Download all screens (.zip) works too.
+- Simulate and Test gauges work on the 7" with its own channels. Not on the 7" yet: Dash setup (I/O), dash backups (.tgz),
+  tune files, Gauge faces and the designer screens. The 7" .ini export is not yet checked on a real 7" dash.
+- Builder sources: prodash-sim/src/rebuild_site.py rebuilds this page from the sources (no firmware folder needed).
+
 ### 4.8 (Dec 7 2026)
 - Test gauges now covers every input, in folding sections so it stays tidy: On screen N (the screen's gauges and
   switches, open), Dash inputs and outputs (IO1-IO13, switches, speed inputs and SSR outputs as set up in Dash setup,
