@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Pro Dash Layout Builder 4.9 (Dec 9 2026)">
+<meta name="version" content="Pro Dash Layout Builder 4.10 (Dec 9 2026)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Test site: keep it out of search engines until it goes public. -->
 <meta name="robots" content="noindex, indexifembedded">
@@ -1350,7 +1350,7 @@ function buildToolbar(){const b=(t,fn,cls,title)=>el('button',{class:cls||'',tit
   const live=el('span',{class:'chk',style:'cursor:default'},'Simulate',el('select',{title:'Drive mode for the gauges (like the 5" simulator)',onchange:e=>setDrive(e.target.value)},DRIVE.map(([v,t])=>el('option',{value:v,selected:v===simMode()},t))),el('button',{title:'Sliders for every channel on this screen, to try out warnings and alarms',onclick:testPanel},'Test gauges'));
   TB.replaceChildren(
     el('div',{class:'row'},el('div',{class:'brand'},el('b',null,'Pro Dash Layout Builder'),el('span',null,'Holley '+sizeName()+' · firmware '+(is7()?D7.version:D.version))),
-      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.9')),
+      el('label',{class:'fld'},'Dash',size),el('label',{class:'fld'},'ECU',ecu),el('label',{class:'fld'},'Screens',tabs),start,el('a',{class:'help',href:'help.html',target:'_blank'},'How to load it into your dash'),el('span',{class:'tip bver',title:'Layout Builder version (see README.md)'},'Version 4.10')),
     el('div',{class:'row'},
       b('Add gauge',()=>{clearUI();addGauge(W/2,H/2);}),b('Add label',()=>{clearUI();addLabel(W/2-80,220);}),b('Add switch',()=>{clearUI();addSwitch(W/2-100,190);}),b('Background',()=>backgroundLibrary(),'','Holley pictures, plain backgrounds with your own colour, or your own picture'),is7()?null:b('Gauge faces',()=>FP?closeFacePanel():openFacePanel(),'','Design printed gauge faces for this screen'),
       b('Undo',undo,'','Ctrl+Z'),el('span',{class:'sep'}),is7()?null:b('Dash setup (I/O)',()=>{clearUI();dashConfig('Local I/O');},'','Inputs, outputs and the other Dash Configuration settings'),is7()?b('Open .ini',()=>openFile(),'','A 7" screen layout (.ini), from the dash\'s Layout > Export or Holley\'s defaults'):b('Open .ini or backup',()=>openFile(),'','A screen layout (.ini) or a whole dash backup (.tgz) from Backup Configuration'),TUNE_EXT[S.mode]?b('Load '+TUNE_EXT[S.mode]+' file',openTune,'',{HP:'Read the ECU global config (.hefi) so its inputs and outputs show by name in the channel list',DOMINATOR:'Read the ECU global config (.hefi) so its inputs and outputs show by name in the channel list',TERMX:'Read the Terminator X tune (.terx) so its inputs show by name in the channel list',SNIPER:'Read the Sniper tune (.sniper) so its custom inputs show by name in the channel list'}[S.mode]):null,b('Download this screen',downloadScreen,'pri'),b('Download all screens (.zip)',downloadAll,'pri'),is7()?null:b('Download dash backup (.tgz)',downloadBackup,'pri','Screens + backgrounds + I/O in one file for the dash\'s Restore Configuration'),live),
@@ -1360,8 +1360,8 @@ function builderInit(){document.title='Pro Dash Layout Builder';document.body.cl
   document.getElementById('simbar').remove();document.getElementById('simnote').remove();buildToolbar();sbInit();
   document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)openFile(f);});
   if(!S.builderSeen){S.builderSeen=true;persist();pageDialog('Pro Dash Layout Builder',el('div',null,
-    el('p',null,'Design your Pro Dash screens here with a mouse instead of in the car.'),
-    el('ol',null,el('li',null,'Pick your dash size (6.86" or 12.3") and your ECU (Sniper, Terminator X, HP, Dominator or Standalone) at the top.'),el('li',null,'Pick a screen, start it from a factory layout or a blank one, and arrange the gauges.'),
+    el('p',null,'Design your Pro Dash or 7" Digital Dash screens here with a mouse instead of in the car.'),
+    el('ol',null,el('li',null,'Pick your dash (12.3" or 6.86" Pro Dash, or the 7" Digital Dash) and your ECU (Sniper, Terminator X, HP, Dominator or Standalone; Holley EFI or Standalone on the 7") at the top.'),el('li',null,'Pick a screen, start it from a factory layout or a blank one, and arrange the gauges.'),
       el('li',null,'Click Download, copy the .ini file to a USB stick, and import it on the dash.')),
     el('p',{class:'small'},'The editing menus and dialogs work like the ones on the dash, so the steps you learn here are the same in the car. Gauge readings shown here are simulated.')),[['Get started',true,true]]);}}
 

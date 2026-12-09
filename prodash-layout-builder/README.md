@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Builder version | 4.9 (Dec 9 2026) |
+| Builder version | 4.10 (Dec 9 2026) |
 | Built from firmware | 6.0.269 (update-prodash-6.0.269.bin) |
 | Live page | https://simulators.efisystempro.com/prodash-layout-builder/ |
 
@@ -22,6 +22,9 @@ Make your own Pro Dash screens with a mouse: move, resize and add gauges, labels
 - Settings people change are saved only in their own browser.
 
 ## Changes
+### 4.10 (Dec 9 2026)
+- The welcome box now mentions the 7" Digital Dash.
+
 ### 4.9 (Dec 9 2026)
 - New dash choice: 7" Digital Dash (Holley's older 800x480 dash). Pick it in the Dash list; its ECU list is Holley EFI /
   Standalone. Its own factory screens, Holley extra layouts, backgrounds, channel list (with its own numbers and names)
